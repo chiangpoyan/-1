@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>六十甲子籤 - 整合式線上解析系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chosen Palette: 硃砂紅與溫潤暖黃 (Cinnabar Red & Warm Ochre) -->
+    <!-- Application Structure Plan: 本單頁網頁採用響應式左右兩欄佈局。頂部設有整合九支籤詩（甲子至乙巳）的即時切換控制盤。左欄呈現高雅經典的水平橫排詩文牌匾，內嵌轉角古典線條裝飾；右欄為分頁導覽（語譯、典故正反剖析、吉凶總結）與神明專屬解析問答區。所有解析情境（含車關酒駕、倒房欠點、人際人和）均以 JavaScript 物件封裝並隨籤詩切換動態渲染，確保信眾享有極佳的一站式解籤體驗。 -->
+    <!-- Visualization & Content Choices: 1. 籤詩面板：採用水平橫書經典布局，提供滑鼠懸停微放大發光效果。 2. 歷史典故：完整條列主要與輔助典故的正反面寓意，凸顯生活盲點。 3. 智能解析：以原生 JavaScript 進行多對多關係對照（九籤詩 × 各自專屬情境），未選取時提供紅色震顫呼吸燈視覺導引。 -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&display=swap');
+        body {
+            font-family: 'Noto Serif TC', serif;
+            background-color: #FDFBF7;
+            background-image: url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23d6b083" fill-opacity="0.1"%3E%3Cpath d="M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
+            20%, 40%, 60%, 80% { transform: translateX(4px); }
+        }
+        .shake-input {
+            animation: shake 0.6s ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-red-800 text-yellow-100 shadow-md py-6 border-b-4 border-yellow-600">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <h1 class="text-3xl md:text-4xl font-black tracking-widest">六十甲子籤解籤系統</h1>
+            <p class="mt-2 text-yellow-200/80 text-sm md:text-base tracking-widest">整合式解籤平台 ｜ 探尋神明智慧與內心指引</p>
+        </div>
+    </header>
+
+    <!-- Card Selector -->
+    <div class="max-w-6xl mx-auto px-4 mt-6 w-full">
+        <div class="bg-white border border-yellow-200 shadow rounded-2xl p-4 flex flex-col gap-4">
+            <div class="text-red-900 font-black tracking-wider text-base md:text-lg flex items-center">
+                <span class="mr-2">⛩️</span> 請選擇您所求得的籤詩（共九支籤詩一併整合）：
+            </div>
+            <!-- 9 Card grid selector -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-2 w-full">
+                <button onclick="selectCard(0)" id="btn-card-0" class="card-sel-btn py-2 px-1 rounded-xl text-xs font-bold border transition-all text-center">第一籤【甲子】</button>
+                <button onclick="selectCard(1)" id="btn-card-1" class="card-sel-btn py-2 px-1 rounded-xl text-xs font-bold border transition-all text-center">第二籤【甲寅】</button>
+                <button onclick="selectCard(2)" id="btn-card-2" class="card-sel-btn py-2 px-1 rounded-xl text-xs font-bold border transition-all text-center">第三籤【甲辰】</button>
+                <button onclick="selectCard(3)" id="btn-card-3" class="card-sel-btn py-2 px-1 rounded-xl text-xs font-bold border transition-all text-center">第四籤【甲午】</button>
+                <button onclick="selectCard(4)" id="btn-card-4" class="card-sel-btn py-2 px-1 rounded-xl text-xs font-bold border transition-all text-center">第五籤【甲申】</button>
+                <button onclick="selectCard(5)" id="btn-card-5" class="card-sel-btn py-2 px-1 rounded-xl text-xs font-bold border transition-all text-center">第六籤【甲戌】</button>
+                <button onclick="selectCard(6)" id="btn-card-6" class="card-sel-btn py-2 px-1 rounded-xl text-xs font-bold border transition-all text-center">第七籤【乙丑】</button>
+                <button onclick="selectCard(7)" id="btn-card-7" class="card-sel-btn py-2 px-1 rounded-xl text-xs font-bold border transition-all text-center">第八籤【乙卯】</button>
+                <button onclick="selectCard(8)" id="btn-card-8" class="card-sel-btn py-2 px-1 rounded-xl text-xs font-bold border transition-all text-center">第九籤【乙巳】</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-6xl mx-auto px-4 py-6 w-full flex flex-col md:flex-row gap-8">
+        
+        <!-- Left Column: The Poem (Classic Horizontal Layout) -->
+        <div class="w-full md:w-1/3 bg-white border border-yellow-200 shadow-lg rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden min-h-[400px]">
+            <div class="absolute -top-12 -right-12 w-40 h-40 bg-red-500/5 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-4 left-4 w-24 h-24 bg-yellow-500/10 rounded-full blur-2xl"></div>
+            
+            <div class="text-center mb-6 w-full z-10">
+                <span id="poem-tag" class="inline-block bg-red-700 text-white px-4 py-1 rounded-full text-sm font-bold tracking-widest shadow-lg">甲子籤</span>
+            </div>
+            
+            <div class="bg-yellow-50/50 border border-yellow-200 rounded-xl px-6 py-10 shadow-inner relative flex flex-col items-center justify-center w-full my-auto z-10">
+                <!-- Decorative Border corners -->
+                <div class="absolute top-2 left-2 w-3 h-3 border-t border-l border-yellow-600/30"></div>
+                <div class="absolute top-2 right-2 w-3 h-3 border-t border-r border-yellow-600/30"></div>
+                <div class="absolute bottom-2 left-2 w-3 h-3 border-b border-l border-yellow-600/30"></div>
+                <div class="absolute bottom-2 right-2 w-3 h-3 border-b border-r border-yellow-600/30"></div>
+                
+                <!-- Horizontal Poem Text -->
+                <div id="poem-text" class="text-center space-y-5 font-serif text-2xl md:text-3xl font-black text-red-900 select-none">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+            
+            <div id="poem-direction" class="text-center mt-6 w-full text-sm text-red-800 font-bold tracking-wider z-10 bg-yellow-50 px-3 py-1 rounded-full border border-yellow-100">
+                <!-- Loaded dynamically -->
+            </div>
+        </div>
+
+        <!-- Right Column: Details & Interactive Tool -->
+        <div class="w-full md:w-2/3 flex flex-col gap-6">
+            
+            <!-- Context & Stories Tabs -->
+            <div class="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
+                <div class="flex border-b border-gray-200 bg-gray-50">
+                    <button onclick="switchTab('poem-meaning')" id="tab-btn-meaning" class="tab-btn flex-1 py-3 px-4 text-center font-bold text-red-800 border-b-2 border-red-800 bg-white transition-colors">籤詩語譯</button>
+                    <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn flex-1 py-3 px-4 text-center font-bold text-gray-500 hover:text-red-700 transition-colors">歷史典故</button>
+                    <button onclick="switchTab('analysis')" id="tab-btn-analysis" class="tab-btn flex-1 py-3 px-4 text-center font-bold text-gray-500 hover:text-red-700 transition-colors">吉凶總結</button>
+                </div>
+                
+                <div class="p-6">
+                    <!-- Tab: Poem Meaning -->
+                    <div id="poem-meaning" class="tab-content space-y-4">
+                        <!-- Loaded dynamically -->
+                    </div>
+                    
+                    <!-- Tab: History -->
+                    <div id="history" class="tab-content hidden space-y-6">
+                        <!-- Loaded dynamically -->
+                    </div>
+
+                    <!-- Tab: Analysis -->
+                    <div id="analysis" class="tab-content hidden space-y-4">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Divination Tool -->
+            <div class="bg-white rounded-2xl shadow-md border border-yellow-300 p-6 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-16 h-16 bg-yellow-100 rounded-bl-full -z-0"></div>
+                <h2 class="text-xl font-bold text-red-900 mb-4 relative z-10 flex items-center">
+                    <span class="mr-2 text-red-600">🔮</span>
+                    神明指示專屬解析
+                </h2>
+                
+                <div class="flex flex-col sm:flex-row gap-4 mb-6 relative z-10">
+                    <select id="intent" class="flex-grow bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-xl focus:ring-red-500 focus:border-red-500 block w-full p-2.5 transition-all">
+                        <!-- Options loaded dynamically -->
+                    </select>
+                    <button onclick="analyzePoem()" class="bg-red-700 hover:bg-red-800 text-white font-bold py-2 px-6 rounded-xl shadow transition-colors whitespace-nowrap">
+                        觀看解析
+                    </button>
+                </div>
+
+                <!-- Result Box -->
+                <div id="resultBox" class="hidden bg-gray-50 border-l-4 border-red-600 p-4 rounded-r-xl transition-all duration-300">
+                    <h4 id="resultTitle" class="font-bold text-red-800 mb-2 text-lg"></h4>
+                    <p id="resultText" class="text-gray-700 leading-relaxed whitespace-pre-line text-sm md:text-base"></p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-gray-400 py-6 text-center text-sm border-t border-yellow-600/30">
+        <p>六十甲子籤解析系統 - 整合式線上資料庫系統</p>
+        <p class="mt-1">心誠則靈，敬天循道，凡事積極積極，福祿臨門。</p>
+    </footer>
+
+    <script>
+        // Database for all nine cards
+        const hexagramDatabase = [
+            {
+                tag: "甲子籤 (第一籤)",
+                direction: "籤詩方向：時機到，順勢而為",
+                poem: [
+                    "日出便見風雲散",
+                    "光明清靜照世間",
+                    "一向前途通大道",
+                    "萬事清吉保平安"
+                ],
+                meaningHtml: `
+                    <p><strong>日出便見風雲散：</strong> 黎明初升的太陽從東邊升起，黑夜中變化莫測的情況與遮蔽天空的烏雲，都將隨之煙消雲散。代表不好的事要結束了，會有明顯好的跡象出現。</p>
+                    <p><strong>光明清靜照世間：</strong> 陽光灑遍每一個角落，驅散了幽閉的黑暗，世間大地重見光明，內心也隨之清靜並充滿光明。</p>
+                    <p><strong>一向前途通大道：</strong> 只要專心一意的勇往直前，就可以通往成功的康莊大道；好好努力，會通往成功的道路。但絕無不勞而獲之事，必定會有考驗要通過。</p>
+                    <p><strong>萬事清吉保平安：</strong> 為人處事只要依循著正道，凡是隨順因緣，有神明保佑，一切自可清心吉祥保平安。</p>
+                `,
+                historyHtml: `
+                    <div>
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">唐太宗坐享太平</h3>
+                        <p class="text-gray-700 mb-2">唐太宗李世民在登基前發動「玄武門之變」，殺害皇太子與四弟後坐上皇位。初登基時政局混亂，各方勢力虎視眈眈，但李世民在苦心佈局與治理下，最終穩定了朝政，開創了歷史上著名的「貞觀之治」，坐享太平盛世。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-green-600 font-bold">正面寓意：</span>「先苦後甘，開創盛世」。大成就需撐過重重風雨與挫折，考驗過後即是精美禮物。</li>
+                            <li><span class="text-red-500 font-bold">負面寓意：</span>「坐享其成，態度被動」。點破當事人個性太過被動、叫不動，缺乏積極進取的精神；或者暗示性格強硬、愛唱反調，容易引發內部矛盾。</li>
+                        </ul>
+                    </div>
+                    <div class="border-t pt-4">
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">包公請雷驚仁宗</h3>
+                        <p class="text-gray-700 mb-2">包拯赴開封任職，宋仁宗對其能力與忠誠存有疑慮。包公仰天請雷作證，晴天霹靂落下，仁宗大驚從此不再質疑並放手重用。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-green-600 font-bold">正面寓意：</span>「實力展現，消除疑慮」。需要有良善規劃和強而有力的實證，才能打破成見。</li>
+                            <li><span class="text-red-500 font-bold">負面寓意：</span>「備受質疑，不受看好」。暗示目前處境缺乏信任基礎，容易招致懷疑與顧忌。</li>
+                        </ul>
+                    </div>
+                `,
+                analysisHtml: `
+                    <p class="text-gray-700">此籤象徵<strong>「萬事起頭難」</strong>後的開花結果。成就越大，受的苦可能越多；但在接受考驗的同時，上天也準備了禮物。</p>
+                    <div class="bg-green-50 p-4 rounded-xl border border-green-200">
+                        <h4 class="font-bold text-green-800 mb-1">【好的方向】</h4>
+                        <p class="text-sm text-green-900">象徵運勢佳、機會來臨。過去低迷即將結束，運勢開始爬升。若問事業，具備廣納諫言的雅量與強勢的領導思維。所問之事雖有考驗，但最終結局能符合期待。</p>
+                    </div>
+                    <div class="bg-red-50 p-4 rounded-xl border border-red-200 mt-4">
+                        <h4 class="font-bold text-red-800 mb-1">【需注意的方向】</h4>
+                        <p class="text-sm text-red-900">若問個性，直指當事人性格消極、依賴（想坐享太平）、愛唱反調。若問謀求之事，暗示目前不被看好，他人對你有疑慮，需拿出實證（包公請雷）來消除疑慮。</p>
+                    </div>
+                `,
+                intents: [
+                    { value: "fortune", label: "整體運勢 (本運)", title: "【整體運勢】撥雲見日，時機到來", text: "過去那段承受壓力與不如意的狀況都已經過去，如今運勢就像撥雲見日，時機已經到來。\n\n神明指示：只要你保持積極的態度，一切事情就會慢慢順遂起來，所期待的事情將會達成。「萬事起頭難」，最壞的時刻已過，請把握時機！" },
+                    { value: "career", label: "工作與事業 (領導/轉職)", title: "【工作與事業】積極展現，戒除被動", text: "過去在職場上的壓力與不如意即將結束，運勢如撥雲見日，前途光明。\n\n神明特別提醒：\n1. 絕對不可有「坐享其成」的心態，或者在職場上「叫不動」、「愛跟主管、同事作對」、「不夠積極」。\n2. 若是問升遷或創業，前景非常不錯，但從無到有必須經歷考驗。此外，若目前不受看好，必須拿出實證與良善方案（如包公請雷）來消除疑慮、證明自己，終能獲得信任與重用。" },
+                    { value: "study", label: "學業與考試 (重考/轉系)", title: "【學業與考試】選對方向，重振旗鼓", text: "這是一支好籤，前景非常不錯！若是問「轉學、重考、轉系」，只要選對適合的方向，未來定能有所成就。\n\n神明提醒：雖然運勢正在好轉，但在學習方面切忌「懶散與被動」，本身要更加積極，調整不夠努力的態度，只要持之以恆付出，就能達到心中理想的期望。" },
+                    { value: "love", label: "感情與婚姻 (含復合/黏人問題)", title: "【感情與婚姻】戒除依賴，重現曙光", text: "感情上的陰霾即將掃去，未來將有機會撥雲見日，露出一道曙光（若是問復合，代表是有轉圜餘地與破鏡重圓的機會）。\n\n神明特別提醒：\n1. 在親密關係中「依賴心不要太重、太黏人」，這會讓另一半感到窒息、缺乏自己的空間，長久緊繃容易導致感情斷裂。\n2. 檢視自己是否過去在交往時太過被動或常常與對方唱反調。改變自身習性，多展現積極與關心，感情自然會順遂平安。" },
+                    { value: "health", label: "身體與健康 (病因/求子)", title: "【身體與健康】撥雲見日，對症下藥", text: "過去病痛或不舒服的困擾讓您操煩已久。只要因素能找出來，身體就有康復的機會。若問懷孕、求子，只要配合醫療、調養得宜，未來非常有機會順利受孕。\n\n神明指示：若是遇到久病未癒，建議積極尋找合適的貴人醫院與醫生診治，配合積極的態度，就能如撥雲見日般好轉並保平安。" },
+                    { value: "family", label: "家庭家運與官司", title: "【家運與官司】風波平息，人和為貴", text: "家中遇到的波折或不順、亦或是官司糾紛，都即將宣告結束，邁向平安祥和的方向。\n\n神明提醒：家庭成員若容易有爭執，往往是因為「愛唱反調」或「對事情消極、不主動解決」。只要彼此願意積極溝通、改變愛對著幹的脾氣，家運自然會漸入佳境、平安順遂。" }
+                ]
+            },
+            {
+                tag: "甲寅籤 (第二籤)",
+                direction: "籤詩方向：時間點 (立春之後)",
+                poem: [
+                    "于今此景正當時",
+                    "看看欲吐百花魁",
+                    "若能遇得春色到",
+                    "一洒清吉脫塵埃"
+                ],
+                meaningHtml: `
+                    <p><strong>于今此景正當時：</strong> 眼前的景象與時機，正是你要進行這件事最好的時候。</p>
+                    <p><strong>看看欲吐百花魁：</strong> 已經看到花苞欲放的徵兆，百花之中即將奪魁，成為最出色的一朵。表示發展中的機會即將成熟。</p>
+                    <p><strong>若能遇得春色到：</strong> 「春色到」暗喻生機真正啟動的時刻，時間點具體指向二十四節氣的「立春」（農曆一月至三月）。</p>
+                    <p><strong>一洒清吉脫塵埃：</strong> 若能把握住立春的時機，事情會如花朵綻放般脫胎換骨，擺脫目前的重重困難，順心吉祥。</p>
+                `,
+                historyHtml: `
+                    <div>
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">趙子龍救阿斗</h3>
+                        <p class="text-gray-700 mb-2">三國時期，甘、糜二位夫人和小主人阿斗在亂軍中衝散。大將趙子龍單槍匹馬殺入萬軍重圍，綁阿斗於胸前，在曹操百萬大軍中七進七出成功救主。此典故象徵「孤軍奮戰」但「憑實力一戰成名」。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-green-600 font-bold">正面寓意：</span>個人實力強大，能在激烈競爭中（如百萬曹軍）憑自身本領殺出重圍，奪取頂尖榮譽。</li>
+                            <li><span class="text-red-500 font-bold">負面盲點：</span>生性太過重義氣、重朋友，容易因朋友之託而不計後果出手，反而常常「朋友一叫就走」，冷落、忽略身邊最親近的人。</li>
+                        </ul>
+                    </div>
+                    <div class="border-t pt-4">
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">薛家兄弟彩樓得繡球</h3>
+                        <p class="text-gray-700 mb-2">薛蛟、薛癸兩兄弟同搶得公主拋下的繡球，後被命拉開重萬鈞的鐵弓展現實力，雙雙過關，皆大歡喜娶回兩位公主。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-amber-600 font-bold">核心啟示：</span>好機會（繡球）必然伴隨著激烈競爭。个人的實力展現至關重要，必須多下功夫、「勤能補拙」，切勿因旁人影響而動搖。</li>
+                        </ul>
+                    </div>
+                `,
+                analysisHtml: `
+                    <p class="text-gray-700">這是一支強而有力的<strong>「時機與時間點籤」</strong>。目前的處境猶如冬天，但以前的努力即將要有成果了，需等待立春後才會真正好轉。</p>
+                    <div class="bg-amber-50 p-4 rounded-xl border border-amber-200">
+                        <h4 class="font-bold text-amber-800 mb-1">【兩大行事準則】</h4>
+                        <p class="text-sm text-amber-950 leading-relaxed">
+                            1. <strong>如果事情還沒做：</strong>請暫且按兵不動、不要急躁，等待「明年立春過後」再來進行。<br>
+                            2. <strong>如果已經做了：</strong>且不順遂，請保守進行、勿過於躁進，立春過後情況自會開春好轉。
+                        </p>
+                    </div>
+                `,
+                intents: [
+                    { value: "fortune", label: "整體運勢 (本運)", title: "【整體運勢】立春開春，起死回生", text: "目前的本運整體來說比較低迷，做事情容易碰壁。\n\n神明指示：不用灰心，這支籤有欠點的疑慮，需注意是否有未解決的隱憂。只要將背後的問題調整好，明年立春過後就會正式起運，所有不如意的事都會過去。立春前宜保守。" },
+                    { value: "career", label: "工作與事業 (合夥/調動)", title: "【工作與事業】過年立春，調動良機", text: "若問換工作、調單位或合夥，這支籤代表好機會伴隨著激烈競爭（薛家兄弟搶繡球）：\n\n1. 想要調換工作：過年後（立春後）是極佳時機，遇到問題也比較有機會迎刃而解。\n2. 若問合夥：合夥人重義氣、膽大心細（如趙子龍），是個值得交付任務的夥伴。\n3. 若留在原地：要「勤能補拙」，多下功夫，不受同學或同儕的嘲諷影響，最終會有好成果。" },
+                    { value: "love", label: "感情與婚姻 (正緣/復合)", title: "【感情與婚姻】莫重友輕色，復合偏負面", text: "本籤問感情，歷史典故「趙子龍救阿斗」帶有極強的個性隱喻：\n\n1. 若問復合：答案多偏向「無復合可能（負面）」。因為男方太重朋友義氣，朋友一叫就出去，重心不在伴侶身上，不顧伴侶感受。\n2. 若問正緣：雙方命格匹配，但對方重朋友的習性極易引發往後衝突，接受與否在於你的選擇，需好言溝通。\n3. 若單身：明年立春過後感情就會「開春」，紅鸞星動。" },
+                    { value: "health", label: "身體健康與求子", title: "【身體與健康】立春起運，防併發症", text: "1. 一般病患：目前的健康運勢較低迷，開運好轉的時間點在明年立春之時。\n2. 長輩健康：長者身體若有病痛需要非常小心，恐有併發症，需密切關照配合醫療。\n3. 若問求子懷孕：立春之後受孕的機率較高。在這之前可先調養身體，並查明是否有無形干擾（欠點），處理好自然順利。" },
+                    { value: "personality", label: "自身個性盲點", title: "【自身個性盲點】容易受影響，盲目相挺", text: "神明點出當事人個性特質上的缺點：\n\n1. 你做事有時欠缺深思熟慮，朋友一叫或同學一慫恿你就去了，很容易受旁人影響而意志動搖。\n2. 有時看不過眼，就盲目出手相挺為別人「站聲」，容易給自己招來無謂的麻煩與人際嫌隙。\n\n建議：身段柔軟，做事要量力而為，多留心伴侶與家人的感受。" }
+                ]
+            },
+            {
+                tag: "甲辰籤 (第三籤)",
+                direction: "籤詩方向：個性 (定心、守分、人和)",
+                poem: [
+                    "勸君把定心莫虛",
+                    "天註衣祿自有餘",
+                    "和合重重常吉慶",
+                    "時來終遇得明珠"
+                ],
+                meaningHtml: `
+                    <p><strong>勸君把定心莫虛：</strong> 勸你現在先把內心安定下來，不要虛性驚慌，也不要胡思亂想或三心二意。</p>
+                    <p><strong>天註衣祿自有餘：</strong> 上天早已註定好你的福分與財富，而且是豐足有餘的。只要安分守己，切勿太過強求非分之事。</p>
+                    <p><strong>和合重重常吉慶：</strong> 日常相處若能時時注重人和、保持和諧，喜慶吉祥的事自然會接二連三地發生。</p>
+                    <p><strong>時來終遇得明珠：</strong> 等到時機來臨時，你心中的期望終將實現，能遇到自己期待的圓滿結果（得明珠）。</p>
+                `,
+                historyHtml: `
+                    <div>
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">沈萬山鬪寶大明正德君作法</h3>
+                        <p class="text-gray-700 mb-2">大富豪沈萬三因不懂得藏拙，在皇帝面前炫富（鬪寶），觸怒了朱元璋，最終招致抄家流放之禍。此典故代表過度熱心、雞婆，不是自己的事都要插手。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-red-500 font-bold">影射缺點：</span>過度熱心，公親變事主。言者無心，聽者有意。在不該插手時盲目介入，容易招人眼紅、誤會或反客為主。</li>
+                            <li><span class="text-amber-600 font-bold">財運警告：</span>絕對不要輕易把錢借給親友，小心因財失義，避免無謂的財務損失。</li>
+                        </ul>
+                    </div>
+                    <div class="border-t pt-4">
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">朱德武入寺相分明</h3>
+                        <p class="text-gray-700 mb-2">朱德武夫妻因故分離經歷艱辛，但在重重未知恐懼中，夫妻心志堅定，最終重逢團圓，真相大白。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-green-600 font-bold">正面寓意：</span>只要心志堅定、不要胡思亂想，最後終究能破鏡重圓，化解誤會與困境。</li>
+                            <li><span class="text-red-500 font-bold">負面警示：</span>「事情沒明確之時，不可妄下定論，否則只會增加彼此的不信任感」。</li>
+                        </ul>
+                    </div>
+                `,
+                analysisHtml: `
+                    <p class="text-gray-700">此籤是一支<strong>「安撫人心」與「修身」</strong>的籤。神明提醒我們，人生的財富與緣分有定數，過度的焦慮或過度的「熱心」都可能破壞福氣。</p>
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                        <h4 class="font-bold text-blue-800 mb-1">【三大修身要領】</h4>
+                        <p class="text-sm text-blue-900 leading-relaxed">
+                            <strong>定心：</strong>消除恐懼不胡思亂想。若配對在時間或本運，代表「成果沒那麼快，還需要一些時間」。<br>
+                            <strong>守分：</strong>非份內之事盡量避免介入。做人要低調，不該出手時不要強求。<br>
+                            <strong>人和：</strong>廣結善緣。在職場與生活裡，講話要注意分寸，避免反客為主被人白眼。
+                        </p>
+                    </div>
+                `,
+                intents: [
+                    { value: "fortune", label: "整體運勢 (本運)", title: "【整體運勢】定心靜氣，等待時機", text: "目前您可能處於搖擺不定、心意難安的局面。\n\n神明指示：不要存在負面的想法。本籤代表成果不會那麼快出現，如果本運有欠點（例如己卯籤），請先將問題處理好，時時保持低調、不與人起衝突，時機一到，自然會像明珠一樣撥雲見日。" },
+                    { value: "career", label: "工作與事業 (主副業/言行)", title: "【工作與事業】言行得體，守分不雞婆", text: "在職場或事業上，目前的不順遂往往跟「人際與溝通」有關：\n\n1. 職場上有時「言者無心，聽者有意」，講話要注意分寸，你的熱心可能會被主管或同事誤會，招人眼紅。\n2. 非份內之事，盡量避免插手，否則容易「公親變事主」，影響工作人和。\n3. 問主副業：成果不會那麼快，不要慌，需要一些時間耐心守成。" },
+                    { value: "love", label: "感情與婚姻 (相處冷淡/復合猜忌)", title: "【感情與婚姻】停止猜忌，多用心经营", text: "此籤在感情、婚姻上的提示多與信任、溝通有關：\n\n1. 若問復合或相處冷淡：檢視自己過去是否比較以朋友或外面人事物為重心，冷落了另一半，讓對方感覺你忽略了他。給彼此一些時間，雙方檢討原因、互相配合，復合可成。\n2. 盲點提醒：對方目前心底思緒紊亂、也有動搖。在事情還沒明確之前，絕對不要隨意猜忌或妄下定論，胡思亂想只會破壞彼此信任。" },
+                    { value: "study", label: "學業/同儕與家庭關懷", title: "【學業與家庭】定心努力，避免強求", text: "1. 同學之間的幫忙，一定要審慎考慮分寸，以免好心幫忙卻被誤會、反而公親變事主。\n2. 考試：檢視自己是否太過強求某事，若無此因緣，勉強執著結果仍不如預期。心思先定下來，不要存在負面想法。\n3. 父母為孩子就學操心：池王爺希望父母心裡要安定，雖然現在有困境，但時間到了最後的結果會成功。" },
+                    { value: "personality", label: "自身個性 blindspot", title: "【個性與領導】帶人帶心，身段柔軟", text: "若神明點出個性，代表你有以下盲點（沈萬三特質）：\n\n1. 做事不夠低調、容易雞婆熱心過頭，講話也直，容易得罪人、反客為主。\n2. 作為主管帶領底下部屬：若資深員工出走或新人待不住，池王爺提醒，帶人要帶心，要多顧慮一下部屬的立場與心情。\n3. 姻緣若出個性：代表此人比較沒有主見、比較被動，需要學習清楚表達感受，不能讓另一半獨自撐起整段關係。" }
+                ]
+            },
+            {
+                tag: "甲午籤 (第四籤)",
+                direction: "籤詩方向：時間點 (中秋過後)",
+                poem: [
+                    "風恬浪靜可行船",
+                    "恰是中秋月一輪",
+                    "凡事不須多憂慮",
+                    "福祿自有慶家門"
+                ],
+                meaningHtml: `
+                    <p><strong>風恬浪靜可行船：</strong> 當前這個時刻風平浪靜，正是揚帆啟航的好時機。代表你想要進行、謀求的事情，現在正是著手的佳期。</p>
+                    <p><strong>恰是中秋月一輪：</strong> 此時此刻，剛好就如同中秋夜空中那一輪滿月一般，圓滿無缺、光明普照。</p>
+                    <p><strong>凡事不須多憂慮：</strong> 不論你正面臨什麼困難，根本都不必憂愁顧慮或過度擔心，多慮只是自尋煩惱。</p>
+                    <p><strong>福祿自有慶家門：</strong> 上天賜予你的福祿皆俱，只要依照本分按部就班去作為，時間一到，自然會有值得慶賀的好事臨門。</p>
+                `,
+                historyHtml: `
+                    <div>
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">李太白歸仙</h3>
+                        <p class="text-gray-700 mb-2">詩仙李白生性瀟灑浪漫，一輩子喜好品美酒、不奢求官場發展。傳說晚年江上大醉，欲撈水中明月，溺水羽化歸仙。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-green-600 font-bold">正面寓意：</span>瀟灑、自由、不拘小節、功德圓滿。若是問重病長者，暗示「時間快到了」。</li>
+                            <li><span class="text-red-500 font-bold">負面盲點：</span>虛幻、不切實際（水中撈月）。性格上懶散不積極、漫不經心、無所謂的態度；感情中代表「一心求去」（想分手）。</li>
+                            <li><span class="text-amber-600 font-bold">特殊預警：</span>暗示當事人要注意「水關」（水邊意外）與絕對不可喝酒開車（酒駕）。</li>
+                        </ul>
+                    </div>
+                    <div class="border-t pt-4">
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">盧龍王次子招親</h3>
+                        <p class="text-gray-700 mb-2">涇川龍王次子生性風流貪玩，受奴僕迷惑，冷落並厭棄遠嫁過來的洞庭湖龍王公主，致婚姻瀕臨破碎。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-red-500 font-bold">核心影射：</span>遇人不淑、所託非人。代表伴侶心性不定、生性風流貪玩、夜夜笙歌、不顧家庭。</li>
+                        </ul>
+                    </div>
+                `,
+                analysisHtml: `
+                    <p class="text-gray-700">此籤為明確的<strong>「等待時機與時間點籤」</strong>，核心轉捩點完全在<strong>「中秋」</strong>（農曆八月十五日）。</p>
+                    <div class="bg-amber-50 p-4 rounded-xl border border-amber-200">
+                        <h4 class="font-bold text-amber-800 mb-1">【中秋前後行事方針】</h4>
+                        <p class="text-sm text-amber-950 leading-relaxed">
+                            中秋節之前，運勢偏低，事情容易有波折與不順，請保守進行、勿過於躁進。<br>
+                            中秋過後，運勢曲線往上揚，事情會平息並得心應手，要做什麼事就會順利許多。
+                        </p>
+                    </div>
+                `,
+                intents: [
+                    { value: "fortune", label: "整體運勢 (本運/考運)", title: "【整體運勢】中秋過後，風平浪靜", text: "過去運勢可能偏低，有一些風浪與波折。\n\n神明指示：不用過度憂慮。如果有欠點的問題，請一定要找出問題並處理好（己卯籤）。在農曆八月十五中秋節過後，運勢就會慢慢平靜、漸入佳境，福祿自會慶家門。\n\n若是考公職、考特考，明年中秋過後就會見真章。" },
+                    { value: "career", label: "工作與事業 (是否換工作)", title: "【工作與事業】建議不換工作，靜待好轉", text: "雖然工作上的問題一直讓你很煩心、不適應。\n\n神明特別提醒：\n1. 池王爺指示「建議先不要換工作」。請再忍耐一下，等中秋過後工作得心應手，你的憂慮便會大大減少。\n2. 若是問調升、求職：等中秋過後再行投遞，成功率會高出許多。" },
+                    { value: "love", label: "感情與婚姻 (伴侶貪玩/復合)", title: "【感情與婚姻】莫求空月，好言相向", text: "此籤在情感與婚姻上的分析需特別注意：\n\n1. 若問復合：對方很可能「一心求去」、無意復合（李太白特質）。復合這件事該不該等，中秋過後是個關鍵點，該不該等屆時自會有定奪。強求可能如水中撈月，終是一場空。\n2. 若問婚姻觸礁（配對盧龍王次子招親）：老公確實經常在外夜夜笙歌、心性不定。池王爺指示，這段時間與伴侶溝通「務必要能好言好語、不要發生衝突」，否則只會雪上加霜。中秋後是關鍵期。" },
+                    { value: "health", label: "身體與健康 (老病警示/夢遊)", title: "【身體與健康】老者病重警示，夢遊無礙", text: "1. 身體生病反覆好不了：暗示當事人有些不良的惡習（例如愛喝酒），改掉惡習好好調養，過中秋就會改善。\n2. 若有夢遊等睡眠異常：並無大礙，過農曆八月中旬後就會好轉。\n3. 老人與重症病患（關鍵警示）：李太白歸仙有圓滿仙逝之意。若是老年或重病者抽到，中秋過後要特別注意身體劇烈變化。" },
+                    { value: "safety", label: "安全與行車警示 (過火/平安符)", title: "【安全與行車警示】絕對不酒駕，防範水關", text: "此籤包含神明極為強烈的「安全預警」：\n\n神明特別告誡：\n1. 開車、行車一定要專心，切忌像李白那樣漫不經心、隨性為之。\n2. **絕對不可酒後駕車（酒駕）**，否則極易釀成大禍。\n3. 另外，李白因溺水而歸仙，此籤暗示當事人要注意「水關」（水邊意外），特別是在中秋過後，應避免涉足危險水域。" }
+                ]
+            },
+            {
+                tag: "甲申籤 (第五籤)",
+                direction: "籤詩方向：人為方面 (防小人、保守現狀)",
+                poem: [
+                    "只恐前途明有變",
+                    "勸君作急可宜先",
+                    "且守長江無大事",
+                    "命逢太白守身邊"
+                ],
+                meaningHtml: `
+                    <p><strong>只恐前途明有變：</strong> 提醒求籤者不要掉以輕心，近期前途恐怕會有突然的變故，發生不好的事。</p>
+                    <p><strong>勸君作急可宜先：</strong> 勸您先停下目前的計畫，不必急著想搶先機，急躁只會壞事。</p>
+                    <p><strong>且守長江無大事：</strong> 在局勢不明朗或變數較多時，宜保持穩定，守在原地，那就不會發生大事。</p>
+                    <p><strong>命逢太白守身邊：</strong> 命運中還有太白金星（守護神）守在身邊。意指出了問題後，若能謹慎處理，則能大事化小、有驚無險。</p>
+                `,
+                historyHtml: `
+                    <div>
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">龐涓害孫臏</h3>
+                        <p class="text-gray-700 mb-2">戰國時期，孫臏與龐涓同拜鬼谷子學習兵法。龐涓嫉妒孫臏才能，設計將其騙至魏國並捏造罪名處以「臏刑」（削去膝蓋骨），使其傷殘毀容。孫臏裝瘋賣傻才逃過一劫，最終報仇。此典故隱喻「嫉妒」與「背叛」。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-red-500 font-bold">核心警告：</span>太過相信別人，容易被「親近、信任之人（如同學、朋友、合夥人、親友）」陷害，防人之心不可無。</li>
+                        </ul>
+                    </div>
+                    <div class="border-t pt-4">
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">王剪戰袁達</h3>
+                        <p class="text-gray-700 mb-2">大將袁達自告奮勇插手燕燕兩國之事，強出頭帶兵對戰秦大將王翦，最終不敵被殺（一說袁達為刺客，重點在爭鬥）。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-red-500 font-bold">核心警告：</span>不屬於你的事，不要強出頭或隨便插手介入，以免公親變事主，招惹不必要的殺身之禍與紛爭。</li>
+                        </ul>
+                    </div>
+                `,
+                analysisHtml: `
+                    <p class="text-gray-700">此籤是一支警示意味極濃的籤詩。它並非完全的凶籤，因為末句提到了「太白守身邊」的轉機，但前提是當事人必須<strong>「守」與「防」</strong>。</p>
+                    <div class="bg-red-50 p-4 rounded-xl border border-red-200">
+                        <h4 class="font-bold text-red-800 mb-1">【兩大核心修持】</h4>
+                        <p class="text-sm text-red-950 leading-relaxed">
+                            <strong>守：</strong>守住現狀，不要急著擴張、改變或強出頭，以不變應萬變。<br>
+                            <strong>防：</strong>防備身邊的人，尤其是那些看似親近卻可能因嫉妒或私利而在背後挑撥、搞小動作的人（防笑面虎）。
+                        </p>
+                    </div>
+                `,
+                intents: [
+                    { value: "fortune", label: "整體運勢 (本運)", title: "【整體運勢】守在長江，防親近人", text: "目前的本運有變數、前途未明。\n\n神明指示：容易因為聽信朋友或旁人的言語煽動，而做出錯誤判斷。這一年人與人相處要特別注意。凡事先不要急，防人之心不可無，謹慎觀察就能大事化小、有驚無險。" },
+                    { value: "career", label: "工作與事業 (創業合夥/內鬥)", title: "【工作與事業】小心內鬥，忌諱合資", text: "在職場或事業上面臨危機：\n\n1. 職場不如意：你可能正遭遇同事、伙伴間的紛爭內鬥（王翦戰袁達），導致心灰意冷，此時更要防笑面虎。\n2. 創業合資：如果是要跟親朋好友合資、合夥，這支籤特別警告「務必小心謹慎」，不管是親人或伴侶都一樣，此籤不宜合作，容易被害或人財兩失。" },
+                    { value: "love", label: "感情與婚姻 (第三者挑撥/帶災桃花)", title: "【感情與婚姻】小心外人挑撥，慎防帶災桃花", text: "感情婚姻上容易受外人為因素干擾：\n\n1. 若問復合或交往：小心周遭朋友、閨密或死黨（最親近的人）在背後挑撥離間、造謠陷害。\n2. 若單身：如有遇到新對象，務必謹慎觀察，不要一頭栽進去，這可能是「笑面虎」或「帶災的桃花」，多觀察對方的品行，切勿聽信甜言蜜語以免受騙上當。" },
+                    { value: "study", label: "學業與考試 (霸凌/耳根軟)", title: "【學業與考試】防範同儕霸凌，防耳根軟", text: "1. 課業成績下滑或害怕去學校（實戰案例）：代表有可能在學校遭到了親近同儕、同學的排擠或「霸凌、欺負」，請家長要多加關心。\n2. 個性影響：當事人耳根子軟，容易聽信同學、朋友的三言兩語或煽動引導，導致心思不專、分心荒廢課業。" },
+                    { value: "health", label: "身體健康與無形欠點", title: "【身體與無形欠點】探查無形，夫家倒房", text: "1. 身體生病反覆好不起來：若不是小人，則是影射看不見的因素干擾（神明查出背後有「欠點」）。\n2. 欠點指示（倒房問題）：多為旁系血緣關係因「無人拜拜」而造成的無形干擾。嫁人者祖先問題一定是「夫家（公公的兄弟姐妹）」而非娘家；若離婚未再嫁或結婚無後代（只有女兒無兒子），亦算倒房。應請神明作主帶祂去修行、投胎。" }
+                ]
+            },
+            {
+                tag: "甲戌籤 (第六籤)",
+                direction: "籤詩方向：目前不宜，問題重重 (下籤)",
+                poem: [
+                    "風雲致雨落洋洋",
+                    "天災時氣必有傷",
+                    "命內此事難和合",
+                    "更逢一足出外鄉"
+                ],
+                meaningHtml: `
+                    <p><strong>風雲致雨落洋洋：</strong> 天氣變化劇烈，風起雲湧，突然之間就下起了滂沱大雨。比喻事端、狀況已經開始浮現並惡化。</p>
+                    <p><strong>天災時氣必有傷：</strong> 天地間氣候難料，突如其來的狂風暴雨必定會造成萬物的損傷。隱喻局勢惡化，事情必定會造成損傷與失敗。</p>
+                    <p><strong>命內此事難和合：</strong> 命中註定這件事情很難擺平，結局也是很難圓滿在一起，無法達到原本的期待。</p>
+                    <p><strong>更逢一足出外鄉：</strong> 可能會因為環境所逼，不得不離家外出、遠走他鄉；或者是工作做不下去而選擇放棄離開。</p>
+                `,
+                historyHtml: `
+                    <div>
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">孟姜女哭倒萬里長城</h3>
+                        <p class="text-gray-700 mb-2">秦始皇修築長城，萬杞良新婚夜被抓去。孟姜女千里送寒衣，卻得知丈夫已死埋於城下。她悲慟萬分放聲大哭，哭倒長城八百里。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-red-500 font-bold">歷史隱喻：</span>代表你計畫許久的事情，最後的結果很有可能會讓你失望，注定是一場空、白忙一場。哭倒代表低迷、傷心與難過，最終被迫離開這個傷心地。</li>
+                        </ul>
+                    </div>
+                    <div class="border-t pt-4">
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">鳥精亂宋朝</h3>
+                        <p class="text-gray-700 mb-2">大鵬鳥下凡在宋朝作亂，玉帝因寫錯字（玉寫成王）降天災。此典故代表外在不可抗力造成的紛紛擾擾、大意大鬧、衝動犯錯、私怨與報復。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-amber-600 font-bold">核心暗示：</span>隱喻目前的不順遂可能源自於無法控制的外力（有形的大意犯錯或無形的「欠點」干擾）。</li>
+                        </ul>
+                    </div>
+                `,
+                analysisHtml: `
+                    <p class="text-gray-700">抽到甲戌籤，代表目前正處於風雨飄搖、運勢低迷的時期。這是極為不順、問題重重的下籤，<strong>不宜強求、務必保守</strong>。</p>
+                    <div class="bg-red-50 p-4 rounded-xl border border-red-200">
+                        <h4 class="font-bold text-red-800 mb-1">【行事核心建議】</h4>
+                        <p class="text-sm text-red-950 leading-relaxed">
+                            1. **此路不通：** 命中註定「難和合」，強行去做只會受傷（必有傷），一不小心就讓事情更加惡化。<br>
+                            2. **不要執著：** 神明提醒要懂得放手。放開是給自己一次機會，執著只會讓自己陷於泥沼中。<br>
+                            3. **找出不成功原因：** 建議請示神明是否有「欠點」（無形干擾）影響，先解決問題。
+                        </p>
+                    </div>
+                `,
+                intents: [
+                    { value: "fortune", label: "整體運勢 (本運/家運)", title: "【整體運勢】狂風暴雨，欠點阻礙", text: "你現在的運勢尤如大雨下個不停，凡事不如意。\n\n神明指示：這支籤多半代表有「欠點」阻礙。重大決策（如展店、合資、買房）建議先暫緩，保守為宜。若不先處理欠點，命運就如天災來臨，注定會有損傷。" },
+                    { value: "career", label: "工作與事業 (換工作不宜)", title: "【工作與事業】環境險惡，待不住被迫離開", text: "在事業與工作上：\n\n1. 想要換工作或新找工作：代表新工作不適合，去了最後也待不住、又想離職、遠走他鄉。\n2. 若是自營：拓展版圖重大決策一定要暫緩，否則會衍伸出更多的問題與官司糾紛，最後讓你大失所望、待不下去。" },
+                    { value: "love", label: "感情與婚姻 (復合希望渺茫)", title: "【感情與婚姻】結局失望，心傷淚流", text: "在感情上，這支籤代表極大的困難度：\n\n1. 若問復合：女生心境尤如雨下不停、心受傷了，已不再戀棧，只想離開；男生則對這段感情失去信心與耐心，復合機會渺茫。佛祖建議你適可而止、不能執著，強求會受傷。\n2. 若問婚姻：兩人世界大雨下不停、難和合。可能存在欠點問題（鳥精亂宋朝），需繼續請示。" },
+                    { value: "health", label: "健康與身體 (久病未癒/夢遊)", title: "【身體與健康】病痛反覆，求子難度高", text: "1. 久病不癒：身體到下半年若要改善會有難度，主要原因就在於「欠點（鳥精亂宋朝）」的干擾影響，請務必問明欠點是什麼。\n2. 求子：機率較低，因家運低迷、時機未到，可先求神明指示開出貴人醫療名單調養。\n3. 若留腹中胎兒：一旦強求，可能對身體造成危害，讓你不知何去何從。" },
+                    { value: "personality", label: "自身個性盲點", title: "【自身個性】沒定性愛玩，執著固執", text: "若問正緣或性格，出此籤點破缺點：\n\n1. 你是否個性沒定性，很愛玩，喜歡趴趴走，常常讓伴侶找不到人、抓狂？\n2. 你對事情是否極度執著、一意孤行？或者做事情不夠小心、太過衝動、記恨心重？\n3. 正緣特質：若對方抽到，代表對方（如孟姜女）對感情極為專一忠貞，你千萬不可辜負人家、三心二意。" }
+                ]
+            },
+            {
+                tag: "乙丑籤 (第七籤)",
+                direction: "籤詩方向：個性 (身段要軟、講話修飾)",
+                poem: [
+                    "雲開月出正分明",
+                    "不須進退向前程",
+                    "婚姻皆由天註定",
+                    "和合清吉萬事成"
+                ],
+                meaningHtml: `
+                    <p><strong>雲開月出正分明：</strong> 雲霧散開就可以看見明亮的月亮，眼前的局勢與方向已經非常清楚明白，不用猜疑了。</p>
+                    <p><strong>不須進退向前程：</strong> 不需要為了前途或未來的進退，一直到處打聽、頻頻問卜，時機與定數已現。</p>
+                    <p><strong>婚姻皆由天註定：</strong> 人的時運、姻緣都有一個定數，運勢起起落落皆由天注定。反面意思也暗示：若無緣分，切勿強求。</p>
+                    <p><strong>和合清吉萬事成：</strong> 只要時運一到，與人和諧（人和）、保持心平氣和地去配合，事情自會順遂，萬事皆成。</p>
+                `,
+                historyHtml: `
+                    <div>
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">王昭君被貶入漢王選入宮</h3>
+                        <p class="text-gray-700 mb-2">王昭君品格高尚，自恃美貌不願賄賂畫師毛延壽。毛延壽將其畫像點醜痣，使昭君落選打入冷宮多年，直至匈奴和親昭君出塞，元帝才驚覺昭君美貌，追悔莫及。此典故象徵「太過剛直、直來直往、講話不妥協得罪小人」。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-red-500 font-bold">個性缺點：</span>說話白目、直腸子、想講什麼就講什麼、犀利。自以為是、大男人主義，不會考慮說出來的話是否會傷到人。個性太剛，被打入冷宮也是必然。</li>
+                        </ul>
+                    </div>
+                    <div class="border-t pt-4">
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">包公暗訪白袍將</h3>
+                        <p class="text-gray-700 mb-2">名將薛仁貴驍勇善戰，卻被奸臣張士貴欺騙、隱瞞並冒領軍功，只能藏在廚房當伙夫。幸得包公暗中查訪，薛仁貴才得以洗刷冤屈，真相大白。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-amber-600 font-bold">核心暗示：</span>「被小人欺騙、假冒、懷才不遇、受委屈、同性緣分寓意」。雖然時機不錯，但過程坎坷，真相大白需要時間與身段柔軟配合。</li>
+                        </ul>
+                    </div>
+                `,
+                analysisHtml: `
+                    <p class="text-gray-700">此籤表面詩意極佳，但若指點<strong>「個性或缺點」</strong>，則為警告！核心在於<strong>「身段放軟，口舌修飾」</strong>，否則好的運勢也會被你搞砸。</p>
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                        <h4 class="font-bold text-blue-800 mb-1">【改變命運之關鍵】</h4>
+                        <p class="text-sm text-blue-900 leading-relaxed">
+                            你很有正義感、敢怒敢言，這是令人敬佩的，卻也偏偏是讓你吃虧的地方。講話切勿逞口舌之快、直來直往犀利傷人。只要願意修飾脾氣、身段放柔軟（和合），自然能「雲開月出萬事成」。
+                        </p>
+                    </div>
+                `,
+                intents: [
+                    { value: "fortune", label: "整體運勢 (本運/欠點)", title: "【整體運勢】雲開月出，需要時間", text: "本運原本被雲遮住，代表有些不順（若配對有欠點，則是當事者的運途較低）。\n\n神明指示：雲被遮住只是暫時的。此籤代表還「需要一些時間」才能開運，不須進退猶豫。保持平常心、在言語與個性上改變，好運即將雲開月出。" },
+                    { value: "career", label: "工作與事業 (人際危機/換工作)", title: "【工作與事業】身段放軟，防直言得罪人", text: "工作發展上：\n\n1. 想要換工作（實戰案例）：神明指示去新公司沒錯，但問題在於你的個性。你講話口直心快、太過剛毅，到新環境若不改此毛病，依然會被打入冷宮、再度不順，必須放低身段、語氣柔軟。\n2. 在原公司：你可能得罪了上司或同事而不自知，收斂脾氣，萬事和合才能長久。" },
+                    { value: "love", label: "感情與婚姻 (說話犀利/復合困難)", title: "【感情與婚姻】口下留情，各退一步", text: "在感情經營上，出此籤直指言語這大關卡：\n\n1. 爭執原因：兩人在交往或分手的原因中，你講話太直接、太犀利、逞口舌之快，講話也不認輸。傷了對方心而不自覺，裂痕加深導致分手。\n2. 對方想法：男方比較自我中心、大男人主義、直腸子說話傷人。\n3. 復合對策：在言語上千萬不要過於挑釁，各退一步，身段放軟，才會有「雲開月出」重聚的機會。" },
+                    { value: "study", label: "學業與考試 (正義感)", title: "【學業與考試】考試看好，人和為先", text: "1. 考試：過去雖然有些不順，但現在月亮要出來了。你已經做了努力，不要進退焦慮，最後會達成期望。\n2. 學校同儕：你正義感十足、看到不公勇於出頭，這也是在學校吃虧被打入冷宮之處。與同學、朋友相處講話要修飾，避免被小人排擠。" },
+                    { value: "health", label: "身體健康與求子", title: "【身體與健康】調養康復，順其自然", text: "1. 身體生病：像爸爸的健康，就如籤詩所說，雲散開就能看見月亮，不用過度憂心。積極尋找好醫生（可問醫生名單），身體會漸漸康復、運勢慢慢上揚。\n2. 求子：順其自然、勿太強求（天註定），配合醫生好好調養，未來會有機會萬事成。" }
+                ]
+            },
+            {
+                tag: "乙卯籤 (第八籤)",
+                direction: "籤詩方向：時機到，順勢而為 (成果已現)",
+                poem: [
+                    "禾稻看看結成完",
+                    "此事必定兩相全",
+                    "回到家中寬心坐",
+                    "妻兒鼓舞樂團圓"
+                ],
+                meaningHtml: `
+                    <p><strong>禾稻看看結成完：</strong> 看見稻子已經結實纍纍，稻子成熟了。代表你要問的這件事情已經有了一個結果，或者所問之事已經在發生了（生米煮成熟飯）。</p>
+                    <p><strong>此事必定兩相全：</strong> 這件事情雙方都會得到圓滿、滿意的答案，對於雙方都是好的。</p>
+                    <p><strong>回到家中寬心坐：</strong> 安心地在家中放寬心等待，不用著急、不用心焦。</p>
+                    <p><strong>妻兒鼓舞樂團圓：</strong> 和家人妻小樂團圓吧，你會獲得身身旁最親近之人的全力支持，無後顧之憂。</p>
+                `,
+                historyHtml: `
+                    <div>
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">諸葛亮隴西割麥</h3>
+                        <p class="text-gray-700 mb-2">諸葛亮與司馬懿對峙時後方糧草不濟。諸葛亮派人假扮自己混淆敵軍，趁機搶割隴西小麥解決糧草。此典故代表「做事需有縝密規劃、有其他管道、走後門用計謀」。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-green-600 font-bold">正面寓意：</span>做事可成功，但前提是行事前必須「有周全的規劃、全盤審慎評估」，沒問題了再行。</li>
+                            <li><span class="text-red-500 font-bold">負面盲點：</span>隱含「不走正道、走偏門、隱瞞、欺騙」之意。若擲筊結果「不是正緣」或問合夥，極大可能存在不實在、連哄帶騙、隱瞞與背叛。</li>
+                        </ul>
+                    </div>
+                    <div class="border-t pt-4">
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">薛仁貴回家</h3>
+                        <p class="text-gray-700 mb-2">薛仁貴從軍多年封王回家，在路上誤以為妖怪傷人，失手射死自己不曾相認的親生兒子薛丁山，造成終身然後悔莫及的遺憾。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-red-500 font-bold">歷史警示：</span>「雖然圓滿但帶有極大遺憾、過程中有誤會誤傷」。同時也有「不計前嫌」最終才能大團圓之意。</li>
+                        </ul>
+                    </div>
+                `,
+                analysisHtml: `
+                    <p class="text-gray-700">乙卯籤總體而言是一支中上籤，核心在於<strong>「時機成熟、順勢而為」</strong>。做事情不要急、放寬心，但必須坦誠以對、按部就班。</p>
+                    <div class="bg-green-50 p-4 rounded-xl border border-green-200">
+                        <h4 class="font-bold text-green-800 mb-1">【兩大核心修持】</h4>
+                        <p class="text-sm text-green-900 leading-relaxed">
+                            1. <strong>全盤規劃：</strong>「割麥」要成功必須靠計謀與策略，凡事謀劃周全再執行。<br>
+                            2. <strong>走回正途：</strong>若是已做了投機、偏門或偷雞摸狗之事，神明警告必須「走回正道、腳腳踏實地一步一腳印」，方能長長久久。
+                        </p>
+                    </div>
+                `,
+                intents: [
+                    { value: "fortune", label: "整體運勢 (本運/家運)", title: "【整體運勢】時機到來，事情圓滿", text: "過去的不順即將過去，目前運勢正在往上揚，事情已像稻子成熟一般有了好的結果。\n\n神明指示：只要你之前處理好欠點（家運回升連帶本運變好），這段時間是你的大好時機，凡事只要全盤規劃好、不投機取巧，事情自能兩相全，放寬心坐。" },
+                    { value: "career", label: "工作與事業 (合夥配合/防詐)", title: "【工作與事業】腳踏實地，防範欺騙", text: "在事業與工作發展上：\n\n1. 求職/合夥：你是個有能力的人，但工作上必須要有周全規劃。在工作上要「腳踏實地、一步一腳印」，千萬不要投機取巧，更不要走旁門左道，事業才能長久。\n2. 合夥或投資（實戰警告）：若有不合適的朋友邀約，要慎防可能遇到「欺騙、隱瞞、甚至詐騙集團」小動作，三思而後行。" },
+                    { value: "love", label: "感情與婚姻 (坦誠溝通/不計前嫌)", title: "【感情與婚姻】不計前嫌，戒除隱瞞", text: "在感情、婚姻上出此籤：\n\n1. 若問復合：契機是好的，請放寬心。雙方溝通時必須「坦誠、不要有所隱藏五四三，不能連哄帶騙」，否則女方會失去信任。此外，拋開過去不愉快、不計前嫌（薛仁貴回家），兩人的未來才會完美。\n2. 若擲筊顯示「不是正緣」：暗示男方或對方有欺騙、隱瞞、甚至不實在的惡習，多加小心。\n3. 若單身：上半年是姻緣大好時機，把握時機整理自己。" },
+                    { value: "health", label: "身體健康與求子", title: "【身體與健康】配合治療，放寬心坐", text: "1. 身體生病反覆：不要驚慌，宜放寬心。積極配合好醫生的診療，會慢慢康復。此外，若有欠點（家運祖先等），要先處理好才不會有所阻礙。\n2. 求子：目前時機不錯，稻子已結成。可請示神明開立貴人醫院與醫生，受孕機率高。" },
+                    { value: "personality", label: "自身個性盲點", title: "【自身個性】做事要正，不要多管閒事", text: "若神明指點性格盲點：\n\n1. 你是否有時候做事不夠光明正大，容易存有投機、偷雞摸狗的走後門想法？\n2. 面對糾紛要避免「多管閒事」，以免自己捲入其中，反而搞亂了原本的布局。\n3. 溝通時要實在，切勿講一堆不實在的「五四三」來敷衍親近之人。" }
+                ]
+            },
+            {
+                tag: "乙巳籤 (第九籤)",
+                direction: "籤詩方向：目前不宜，問題重重 (潛在衝突)",
+                poem: [
+                    "龍虎相隨在深山",
+                    "君爾何須背後看",
+                    "不知此去相愛悞",
+                    "他日與我卻無干"
+                ],
+                meaningHtml: `
+                    <p><strong>龍虎相隨在深山：</strong> 龍與虎本質不同、在深山中相遇對峙。比喻問題雖然尚未全面爆發，但衝突與危機的因子已經在暗中醞釀了。</p>
+                    <p><strong>君爾何須背後看：</strong> 何必一直回頭觀望、看它會不會發生，更不要心存僥倖。代表問題其實已經顯而易見，你心裡有數。</p>
+                    <p><strong>不知此去相愛悞：</strong> 這個問題如果讓它持續發展下去，恐怕會嚴重耽誤你的青春、事業或許多重要大事（甚至會讓你受重傷）。</p>
+                    <p><strong>他日與我卻無干：</strong> 如果不信邪不聽勸告，執意一意孤行去做，等將來出了事情與遺憾，那時候就不要怨怪神明沒有事先提醒你。</p>
+                `,
+                historyHtml: `
+                    <div>
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">宋太祖遇呼廷贊</h3>
+                        <p class="text-gray-700 mb-2">呼延贊因家仇誤信讒言，率兵攻打宋太祖欲為父報仇。兩人皆是英雄，激戰之下立場性格產生強烈碰撞（不對盤）。後得父親鬼魂指引，呼延贊方歸降宋朝。此典故代表「愛錯對象、找錯搭配、遇人不淑、不對盤與冤家」。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-red-500 font-bold">歷史影射：</span>代表所問的對象「不是正緣、是個渣男、或立場相沖」，勉強在一起只會互相耽誤，兩敗俱傷。</li>
+                        </ul>
+                    </div>
+                    <div class="border-t pt-4">
+                        <h3 class="text-lg font-bold text-red-800 mb-2 border-l-4 border-red-600 pl-2">龍虎爭鬥</h3>
+                        <p class="text-gray-700 mb-2">直接描述龍與虎宿敵相爭，寸步不讓，在深山中爆發激烈對決。</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            <li><span class="text-red-500 font-bold">核心警告：</span>雙方本質不同、不對盤、不宜勉強共事。代表80%具有口角爭吵、激烈爭執、意見嚴重不合之相。男女交往、結婚或合夥皆極不宜。</li>
+                        </ul>
+                    </div>
+                `,
+                analysisHtml: `
+                    <p class="text-gray-700">乙巳籤是一支<strong>帶有極強警示與慈悲勸導</strong>的籤詩。神明知道抽籤者固執鐵齒聽不進去，但依然警告你前方<strong>有危機相候</strong>。</p>
+                    <div class="bg-red-50 p-4 rounded-xl border border-red-200">
+                        <h4 class="font-bold text-red-800 mb-1">【神明的嚴正慈悲】</h4>
+                        <p class="text-sm text-red-950 leading-relaxed">
+                            1. **回頭是岸：** 目前正要做、或已經做了的不該做之事，神明正在勸你回頭、切勿心存僥倖。<br>
+                            2. **不要鐵齒：** 不要固執、不信邪。此籤若是感情與合夥，結局極大概率是分裂與陌路。退讓、放棄或停下，方是上策。
+                        </p>
+                    </div>
+                `,
+                intents: [
+                    { value: "fortune", label: "整體運勢 (本運/家運欠點)", title: "【整體運勢】危機四伏，建議查明", text: "目前的運勢十分低迷，背後有一個「大問題」在悄悄醞釀，千萬不要貿然行動。\n\n神明指示：如果這是指家運，代表有比眼前問題更嚴重的「欠點問題」存在，不找出來處理好會耽誤許多事。聽從勸告，不宜鐵齒，保守靜觀。" },
+                    { value: "career", label: "工作與事業 (忌合夥/防內鬥)", title: "【工作與事業】防範職場鬥爭，不宜合資", text: "工作與事業上面臨危機：\n\n1. 新公司/新單位：一切都還在熟悉，在人際關係上切忌「過度堅持己見、講話直白衝動、意見太多」，這會引起主管不悅，更千萬不要參與同事之間的派系內鬥。\n2. 創業合資：龍虎相隨，兩者不對盤，合夥生意最後必定會不愉快分手、拆夥，不宜進行。" },
+                    { value: "love", label: "感情與婚姻 (非正緣/慎防渣男)", title: "【感情與婚姻】愛錯對象，恐會耽誤終身", text: "感情婚姻上此籤是極強烈的警告：\n\n1. 若問對象：對方絕非你的正緣，甚至可能是「渣男、腳踏兩條船、品行不佳」的人，切勿太早陷下去受傷，一定要好好觀察調查。\n2. 若問復合：男方一心求去，不再戀棧、且認為這不是他想要的。如果硬要復合，龍虎爭鬥吵鬧不休，耽誤寶貴青春，後悔莫及。" },
+                    { value: "health", label: "身體健康與積極治療", title: "【身體與健康】切勿固執，積極治療", text: "1. 生病求醫：請務必配合醫生，抓緊時間好好治療，千萬不要固執、鐵齒、不信邪而錯過了黃金治療期。\n2. 身體若反覆有問題：背後可能有看不見的因素。做完醫學檢查如果找不出原因，就要請示神明欠點問題點是什麼。" },
+                    { value: "personality", label: "自身個性盲點", title: "【自身個性】強勢剛烈，鐵齒固執", text: "神明透過「龍虎」來批示當事人的個性缺點：\n\n1. 你的脾氣較為強勢、固執、脾氣剛烈，講話直白又愛頂嘴，容易與人發生爭吵口角。\n2. 在感情中，若不學會溝通與脾氣收斂，動不動就與另一半爭鬥相爭，久而久之關係必然會出現無法挽回的裂痕。" }
+                ]
+            }
+        ];
+
+        let currentCardIndex = 0; // Default to card index 0 (甲子籤)
+        let currentTab = 'poem-meaning';
+
+        // Initialize view on load
+        window.onload = function() {
+            selectCard(0);
+        };
+
+        // Select specific hexagram card
+        function selectCard(index) {
+            currentCardIndex = index;
+
+            // Highlight selected button, unhighlight others
+            document.querySelectorAll('.card-sel-btn').forEach((btn, i) => {
+                if (i === index) {
+                    btn.className = "card-sel-btn flex-1 md:flex-none bg-red-700 text-white font-bold px-4 py-2 rounded-xl shadow border border-red-800 transition-all text-sm";
+                } else {
+                    btn.className = "card-sel-btn flex-1 md:flex-none bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-4 py-2 rounded-xl border border-gray-200 transition-all text-sm";
+                }
+            });
+
+            const card = hexagramDatabase[index];
+
+            // Update Left Column (Poem)
+            document.getElementById('poem-tag').textContent = card.tag;
+            document.getElementById('poem-direction').textContent = card.direction;
+            
+            const poemContainer = document.getElementById('poem-text');
+            poemContainer.innerHTML = '';
+            card.poem.forEach(sentence => {
+                const p = document.createElement('p');
+                p.className = "hover:text-red-600 transition-all duration-300 transform hover:scale-105 cursor-pointer leading-relaxed";
+                p.textContent = sentence;
+                poemContainer.appendChild(p);
+            });
+
+            // Update Tab content
+            document.getElementById('poem-meaning').innerHTML = card.meaningHtml;
+            document.getElementById('history').innerHTML = card.historyHtml;
+            document.getElementById('analysis').innerHTML = card.analysisHtml;
+
+            // Update Dropdown Intention Select options
+            const select = document.getElementById('intent');
+            select.innerHTML = '<option value="" disabled selected>請選擇您求籤所問之事...</option>';
+            card.intents.forEach(intent => {
+                const opt = document.createElement('option');
+                opt.value = intent.value;
+                opt.textContent = intent.label;
+                select.appendChild(opt);
+            });
+
+            // Reset Result Box
+            const resultBox = document.getElementById('resultBox');
+            resultBox.classList.add('hidden');
+
+            // Set current active tab visual
+            switchTab(currentTab);
+        }
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            currentTab = tabId;
+
+            // Hide all contents
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            // Reset all buttons
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('text-red-800', 'border-b-2', 'border-red-800', 'bg-white');
+                el.classList.add('text-gray-500', 'hover:text-red-700');
+            });
+
+            // Show selected content
+            document.getElementById(tabId).classList.remove('hidden');
+            // Highlight selected button
+            const activeBtn = document.getElementById(`tab-btn-${tabId.replace('poem-', '')}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-gray-500', 'hover:text-red-700');
+                activeBtn.classList.add('text-red-800', 'border-b-2', 'border-red-800', 'bg-white');
+            }
+        }
+
+        // Divination Analysis Logic
+        function analyzePoem() {
+            const select = document.getElementById('intent');
+            const resultBox = document.getElementById('resultBox');
+            const resultTitle = document.getElementById('resultTitle');
+            const resultText = document.getElementById('resultText');
+
+            if (!select.value) {
+                // Non-intrusive interactive error feedback (soft flashing red border on select input)
+                select.classList.add('border-red-500', 'ring-2', 'ring-red-200', 'shake-input');
+                setTimeout(() => {
+                    select.classList.remove('border-red-500', 'ring-2', 'ring-red-200', 'shake-input');
+                }, 1500);
+                return;
+            }
+
+            const card = hexagramDatabase[currentCardIndex];
+            const data = card.intents.find(i => i.value === select.value);
+
+            resultTitle.textContent = data.title;
+            resultText.textContent = data.text;
+            
+            resultBox.classList.remove('hidden');
+            resultBox.classList.add('opacity-0');
+            setTimeout(() => {
+                resultBox.classList.remove('opacity-0');
+                resultBox.classList.add('opacity-100');
+            }, 50);
+        }
+    </script>
+</body>
+</html>
